@@ -63,7 +63,7 @@ enyo.kind({
 			{kind: "Spacer", flex: 1}, 
 			{name: "restart", kind: "Button", caption: "Luna restart required (click here to restart)", style: "display: none;", onclick: "handleLunaRestart"}, 
 			{kind: "Spacer", flex: 1}, 
-			{kind: "ToolButton", icon: "images/help-toggle.png", toggling: true, style: "margin-right: 8px;", onclick: "handleHelpToggle"}
+			{name: "helpToggle", kind: "ToolButton", icon: "images/help-toggle.png", toggling: true, style: "margin-right: 8px;", onclick: "handleHelpToggle"}
 		]},
 
 		{name: "srvGetFiles", kind: "PalmService", service: "palm://org.webosports.service.tweaks.prefs/", method: "list", 
@@ -82,6 +82,14 @@ enyo.kind({
 	],
 	
 	adjustInterface: function(inSize, inUi) {
+		// The button means "help is showing" side by side, but "tapping a group
+		// shows its help" with one panel at a time, so it can't carry over
+		if(this._ui != inUi) {
+			this._helpOn = false;
+
+			this.$.helpToggle.setDepressed(false);
+		}
+
 		this._ui = inUi;
 
 		// The way back to the list, for devices without a back button
