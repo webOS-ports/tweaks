@@ -58,6 +58,7 @@ enyo.kind({
 		]},
 
 		{kind: "Toolbar", pack: "center", className: "enyo-toolbar-light", components: [
+			{name: "grabber", kind: "GrabButton", showing: false}, 
 			{style: "width: 60px;"}, 
 			{kind: "Spacer", flex: 1}, 
 			{name: "restart", kind: "Button", caption: "Luna restart required (click here to restart)", style: "display: none;", onclick: "handleLunaRestart"}, 
@@ -82,6 +83,9 @@ enyo.kind({
 	
 	adjustInterface: function(inSize, inUi) {
 		this._ui = inUi;
+
+		// The way back to the list, for devices without a back button
+		this.$.grabber.setShowing(this._ui == "compact");
 
 		// The marker beside the category belongs to the side by side layout
 		if(this._ui == "compact")

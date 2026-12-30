@@ -18,8 +18,16 @@ enyo.kind({
 			{name: "custom", style: "padding: 13px 18px 13px 18px; font-size: 16px; text-align: justify;", components: [
 				{name: "text", style: "", allowHtml: true, content: ""}
 			]}
+		]},
+
+		{name: "toolbar", kind: "Toolbar", className: "enyo-toolbar-light", showing: false, components: [
+			{kind: "GrabButton"}
 		]}
 	],
+
+	adjustInterface: function(inUi) {
+		this.$.toolbar.setShowing(inUi == "compact");
+	},
 	
 	updateHelp: function(inGroup, inHelp) {
 		if(inGroup == undefined) {

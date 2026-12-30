@@ -121,6 +121,7 @@ enyo.kind({
 
 		this.$.clsMain.adjustInterface(this._size);
 		this.$.clsConfig.adjustInterface(this._size, this._ui);
+		this.$.clsHelp.adjustInterface(this._ui);
 		this.$.clsStartup.adjustInterface(this._size);
 	},
 
