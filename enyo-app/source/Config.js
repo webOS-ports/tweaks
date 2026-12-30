@@ -80,9 +80,12 @@ enyo.kind({
 */
 	],
 	
-	adjustInterface: function(inSize) {
-		if(inSize.w < 640)
-			this._ui = "compact";
+	adjustInterface: function(inSize, inUi) {
+		this._ui = inUi;
+
+		// The marker beside the category belongs to the side by side layout
+		if(this._ui == "compact")
+			this.$.tag.hide();
 
 		this.$.configScroller.applyStyle("height", (inSize.h - 87) + "px");
 	},
