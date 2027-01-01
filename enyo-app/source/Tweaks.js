@@ -165,7 +165,9 @@ enyo.kind({
 		if((this._ui == "compact") && (this.$.appPane.getViewIndex() > 0)) {
 			enyo.stopEvent(inEvent);
 		
-			this.$.appPane.back();
+			// One panel to the left, not the pane's history: a tap on a pull
+			// tab is in there too, and would bring back the panel it left
+			this.$.appPane.selectViewByIndex(this.$.appPane.getViewIndex() - 1);
 		}
 	},
 
