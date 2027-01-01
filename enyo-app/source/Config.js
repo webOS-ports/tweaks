@@ -58,11 +58,12 @@ enyo.kind({
 		]},
 
 		{kind: "Toolbar", pack: "center", className: "enyo-toolbar-light", components: [
+			{name: "grabber", kind: "GrabButton", showing: false}, 
 			{style: "width: 60px;"}, 
 			{kind: "Spacer", flex: 1}, 
 			{name: "restart", kind: "Button", caption: "Luna restart required (click here to restart)", style: "display: none;", onclick: "handleLunaRestart"}, 
 			{kind: "Spacer", flex: 1}, 
-			{kind: "ToolButton", icon: "images/help-toggle.png", toggling: true, style: "margin-right: 8px;", onclick: "handleHelpToggle"}
+			{name: "helpToggle", kind: "ToolButton", icon: "images/help-toggle.png", toggling: true, style: "margin-right: 8px;", onclick: "handleHelpToggle"}
 		]},
 
 		{name: "srvGetFiles", kind: "PalmService", service: "palm://org.webosports.service.tweaks.prefs/", method: "list", 
@@ -80,13 +81,38 @@ enyo.kind({
 */
 	],
 	
-	adjustInterface: function(inSize) {
-		if(inSize.w < 640)
-			this._ui = "compact";
+	adjustInterface: function(inSize, inUi) {
+		// The button means "help is showing" side by side, but "tapping a group
+		// shows its help" with one panel at a time, so it can't carry over
+		if(this._ui != inUi) {
+			this._helpOn = false;
+
+			this.$.helpToggle.setDepressed(false);
+		}
+
+		this._ui = inUi;
+
+		// The way back to the list, for devices without a back button
+		this.$.grabber.setShowing(this._ui == "compact");
+
+		// The marker beside the category belongs to the side by side layout,
+		// and comes back with it
+		if((this._ui == "compact") || (this._category == null))
+			this.$.tag.hide();
+		else
+			this.$.tag.show();
+
+		// The groups were built for the layout of that moment
+		if(this.$.groupItems)
+			this.$.groupItems.applyStyle("padding", this.groupPadding());
 
 		this.$.configScroller.applyStyle("height", (inSize.h - 87) + "px");
 	},
 	
+	groupPadding: function() {
+		return (this._ui == "full") ? "0px 20px 0px 20px" : "0px 5px 0px 5px";
+	},
+
 	updateGroups: function(inMarker, inCategory, inGroups) {
 		if(inMarker == undefined) {
 			this.$.title.setContent("No Available Tweaks");
@@ -96,11 +122,11 @@ enyo.kind({
 	
 		this._category = inCategory;
 
-		if(this._ui == "full") {
-			this.$.tag.applyStyle('top', inMarker + 'px');
+		// Placed also when it is not shown, for when the layout changes
+		this.$.tag.applyStyle('top', inMarker + 'px');
 
+		if(this._ui == "full")
 			this.$.tag.show();
-		}
 
 		this.$.title.setContent("Available " + inCategory + " Tweaks");
 
@@ -109,14 +135,9 @@ enyo.kind({
 		if(this.$.groupItems)
 			this.$.groupItems.destroy();
 
-		if(this._ui == "full") {
-			this.$.groups.createComponent({name: "groupItems", layoutKind: "VFlexLayout", flex: 1, style: "padding: 0px 20px 0px 20px;", components: []}, 
-				{owner: this});
-		} else {
-			this.$.groups.createComponent({name: "groupItems", layoutKind: "VFlexLayout", flex: 1, style: "padding: 0px 5px 0px 5px;", components: []}, 
-				{owner: this});
-		}
-		
+		this.$.groups.createComponent({name: "groupItems", layoutKind: "VFlexLayout", flex: 1, style: "padding: " + this.groupPadding() + ";", components: []},
+			{owner: this});
+
 		for(var group in inGroups) {
 			if(inGroups[group].length > 0) {
 				var help = [];

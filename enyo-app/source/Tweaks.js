@@ -90,23 +90,38 @@ enyo.kind({
 
 	resizeHandler: function() {
 		this.adjustInterface();
+
+		this.inherited(arguments);
 	},
 
 	adjustInterface: function() {
+		var wasCompact = (this._ui == "compact");
+
 		this._size = enyo.fetchControlSize(this);
 
-		if(this._size.w < 640) {
-			this._ui = "compact";
-		
+		// The sliding pane decides whether the panels fit side by side (above
+		// its multiViewMinWidth, 900 px). When it shows one at a time, a
+		// category has to slide its panel in, also on a tablet held upright.
+		this.$.appPane.resize();
+
+		this._ui = this.$.appPane.getMultiView() ? "full" : "compact";
+
+		if(this._size.w < 640)
 			enyo.setAllowedOrientation("up");
-		} else {
+
+		if(this._ui == "full") {
 			this.$.middle.applyStyle("width", (this._size.w - 320) + "px");
 			
 			this.$.right.setPeekWidth(this._size.w - 320 + 64);
+
+			// Beside the list again, not over it
+			if(wasCompact)
+				this.$.appPane.selectViewImmediate(this.$.left);
 		}
 
 		this.$.clsMain.adjustInterface(this._size);
-		this.$.clsConfig.adjustInterface(this._size);
+		this.$.clsConfig.adjustInterface(this._size, this._ui);
+		this.$.clsHelp.adjustInterface(this._ui);
 		this.$.clsStartup.adjustInterface(this._size);
 	},
 
@@ -136,11 +151,10 @@ enyo.kind({
 	},
 
 	hideSpinner: function() {
-		if(this._ui == "compact") {
-			this.$.leftSpinner.hide();
+		// Whichever way the tablet was held when it was shown
+		this.$.leftSpinner.hide();
 
-			this.$.leftPane.selectViewByIndex(1);
-		}
+		this.$.leftPane.selectViewByIndex(1);
 
 		this.$.middleImage.show();
 
@@ -151,7 +165,9 @@ enyo.kind({
 		if((this._ui == "compact") && (this.$.appPane.getViewIndex() > 0)) {
 			enyo.stopEvent(inEvent);
 		
-			this.$.appPane.back();
+			// One panel to the left, not the pane's history: a tap on a pull
+			// tab is in there too, and would bring back the panel it left
+			this.$.appPane.selectViewByIndex(this.$.appPane.getViewIndex() - 1);
 		}
 	},
 
