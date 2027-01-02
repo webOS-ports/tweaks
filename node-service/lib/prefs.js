@@ -221,6 +221,40 @@ function holdsAll(config, owner, keys) {
 	as Foundations' PalmCall failed: mojo.palmCall).
 */
 function createPrefs({call, dirs = PREF_DIRS, log = console} = {}) {
+	/*
+		More than one object of the kind: the one written last is kept and
+		the others are deleted. A restore of a backup taken on another
+		install leaves two, the restored one (with the values chosen) beside
+		the one this install's first scan made; the Tweaks app, which reads
+		the kind itself, would show whichever db8 lists first. One at a time:
+		a second load arriving meanwhile waits for the same answer.
+	*/
+	let mending = null;
+	function keepNewest() {
+		if (!mending) {
+			mending = (async () => {
+				const all = (await call(DB + '/find', {query: {from: DB_KIND}})).results || [];
+				if (all.length < 2) {
+					return all.length ? all[0] : defaultPrefs();
+				}
+				let kept = all[0];
+				for (const o of all) {
+					if ((o._rev || 0) > (kept._rev || 0)) {
+						kept = o;
+					}
+				}
+				const ids = all.filter(o => o !== kept).map(o => o._id);
+				await call(DB + '/del', {ids});
+				log.warn('WebOS Tweaks: ' + all.length + ' preferences objects found, kept ' + kept._id +
+					' (the last written) and deleted ' + ids.join(', '));
+				return kept;
+			})().finally(() => {
+				mending = null;
+			});
+		}
+		return mending;
+	}
+
 	async function loadPrefs() {
 		const result = await call(DB + '/find', {query: {from: DB_KIND, limit: 2}});
 		const len = result.results ? result.results.length : 0;
@@ -228,7 +262,7 @@ function createPrefs({call, dirs = PREF_DIRS, log = console} = {}) {
 			return defaultPrefs();
 		}
 		if (len > 1) {
-			throw new Error('More than 1 preferences object found');
+			return keepNewest();
 		}
 		return result.results[0];
 	}

@@ -15,6 +15,8 @@
 	- a kind with "sync": true gets _sync: true
 	- what find gives has its properties in sorted order, at every level
 	- a kind it does not have: -3970 "kind not registered: '<kind>'"
+	- del {ids}: those records gone, {id, rev} for each there was and
+	  nothing for an _id there is none of (Q25, 2027-01-02)
 
 	failNext(method, reply) makes the next call of that method answer reply.
 */
@@ -115,6 +117,17 @@ function createFakeDb() {
 		return {returnValue: true, results: sorted(list.slice(0, query.limit || 500))};
 	}
 
+	function del(ids) {
+		const results = [];
+		for (const id of ids) {
+			if (records.has(id)) {
+				records.delete(id);
+				results.push({id, rev: ++rev});
+			}
+		}
+		return {returnValue: true, results};
+	}
+
 	// luna://com.palm.db/<method> for a stand-in bus.
 	async function handle(method, args) {
 		calls.push({method, args: clone(args)});
@@ -127,6 +140,8 @@ function createFakeDb() {
 			return find(args.query);
 		case 'put':
 			return put(args.objects || []);
+		case 'del':
+			return del(args.ids || []);
 		default:
 			return error(-1, 'Unknown method "' + method + '" for category "/"');
 		}
