@@ -353,15 +353,47 @@ test('db8 failing is answered as Foundations\' PalmCall failed', async () => {
 	}
 });
 
-test('two stored objects fail every call', async () => {
+test('of two stored objects the one written last is kept and the other deleted', async () => {
+	const t = boot({files: FILES, appFiles: APP_FILES});
+	try {
+		// This install's first scan, then a restored object holding a chosen value.
+		const first = t.db.seed({_kind: KIND, phone: {}});
+		const restored = t.db.seed({_kind: KIND, phone: {'dialpad preferences': [
+			{owner: PHONE, key: 'dialPadFeedback', value: 'soundOnly'}]}});
+		assert.ok(restored.rev > first.rev);
+		// Two reads at once mend the store once.
+		const [r, again] = await Promise.all([
+			t.request('get', {owner: PHONE, key: 'dialPadFeedback'}),
+			t.request('get', {owner: PHONE, key: 'dialPadFeedback'})]);
+		assert.strictEqual(r.returnValue, true);
+		assert.strictEqual(r.dialPadFeedback, 'soundOnly');
+		assert.strictEqual(again.dialPadFeedback, 'soundOnly');
+		const dels = t.db.calls.filter(c => c.method === 'del');
+		assert.deepStrictEqual(dels.map(c => c.args), [{ids: [first.id]}]);
+		assert.deepStrictEqual(t.db.all(KIND).map(o => o._id), [restored.id]);
+		// And the writes go on: a set lands in the object kept.
+		const s = await t.request('set', {owner: PHONE, dialPadFeedback: 'vibrateOnly'});
+		assert.strictEqual(s.returnValue, true);
+		assert.strictEqual(t.db.all(KIND).length, 1);
+		assert.strictEqual((await t.request('get', {owner: PHONE, key: 'dialPadFeedback'})).dialPadFeedback, 'vibrateOnly');
+	} finally {
+		t.stop();
+	}
+});
+
+test('a delete that fails leaves both objects and fails the call', async () => {
 	const t = boot({files: FILES, appFiles: APP_FILES});
 	try {
 		t.db.seed({_kind: KIND, phone: {}});
 		t.db.seed({_kind: KIND, luna: {}});
+		t.db.failNext('del', {returnValue: false, errorCode: -3963, errorText: 'db: permission denied'});
 		const r = await t.request('get', {owner: PHONE, key: 'dialPadFeedback'});
-		assert.strictEqual(r.errorCode, -9999);
-		assert.strictEqual(r.errorText, 'MojoService: no errorCode supplied More than 1 preferences object found');
-		assert.match(r.exception, /^Error: More than 1 preferences object found\n/);
+		assert.strictEqual(r.returnValue, false);
+		assert.strictEqual(r.errorCode, -3963);
+		assert.strictEqual(t.db.all(KIND).length, 2);
+		// The next call tries again.
+		assert.strictEqual((await t.request('get', {owner: PHONE, key: 'dialPadFeedback'})).returnValue, true);
+		assert.strictEqual(t.db.all(KIND).length, 1);
 	} finally {
 		t.stop();
 	}

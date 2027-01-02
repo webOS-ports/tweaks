@@ -84,6 +84,11 @@ by number:
    file system's message.
 4. `list` failed as a whole on one entry it cannot stat (a dangling
    symlink). Mended: that entry is left out.
+5. With two objects of the kind stored, every call failed, "More than 1
+   preferences object found", and the Tweaks app showed only "Unknown
+   Service Error". A restore of a backup onto a new install leaves two:
+   the restored one beside the one the install's first scan made. Mended:
+   the one written last is kept and the others are deleted.
 
 Still as they were, and why:
 
@@ -93,8 +98,6 @@ Still as they were, and why:
   wrote only what changed would change the db8 traffic the A/B compares.
 - A value chosen is kept by `scan` only while its tweak stays in the same
   category and group: a file that moves it resets it to the file's value.
-- With two objects of the kind stored, every call fails, "More than 1
-  preferences object found".
 - `set` compares values as JSON text, so an object with its keys in
   another order than db8 gives them back is written, and told to the
   subscribers, as a change.
